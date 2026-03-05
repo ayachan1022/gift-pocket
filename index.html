@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gift Pocket</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --surface2: #EFEDE8;
+    --border: #E0DDD6;
+    --text: #1A1816;
+    --text-muted: #8A8680;
+    --accent: #C84B31;
+    --green: #2D7A4F;
+    --green-light: #E4F3EB;
+    --yellow: #B8860B;
+    --yellow-light: #FDF6DC;
+    --red: #C84B31;
+    --red-light: #FAE8E4;
+    --gray: #9E9890;
+    --gray-light: #F0EEE9;
+    --shadow: 0 2px 12px rgba(26,24,22,0.08);
+    --shadow-lg: 0 8px 32px rgba(26,24,22,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; justify-content: center;
+  }
+  .phone { width: 100%; max-width: 430px; min-height: 100vh; background: var(--bg); }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    padding: 52px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .view-switcher {
+    display: flex; gap: 4px;
+    background: var(--surface2); border-radius: 12px;
+    padding: 3px; margin-bottom: 12px;
+  }
+  .vs-btn {
+    flex: 1; padding: 7px; border: none; border-radius: 9px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: transparent; color: var(--text-muted); transition: all 0.2s;
+  }
+  .vs-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  .alert-banner {
+    background: var(--red-light); border: 1px solid #F4C5BB;
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+  .alert-banner.hidden { display: none; }
+  .alert-icon { font-size: 16px; }
+  .alert-text { font-size: 13px; font-weight: 500; color: var(--red); flex: 1; }
+
+  .filter-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .filter-tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--text-muted); cursor: pointer;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab.active { background: var(--text); color: white; border-color: var(--text); }
+  .tab:hover:not(.active) { border-color: var(--text-muted); }
+
+  /* Content */
+  .content { padding: 16px; padding-bottom: 100px; }
+
+  /* Card */
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+    display: flex; gap: 12px; align-items: flex-start;
+    cursor: pointer; transition: transform 0.15s;
+    border: 1.5px solid transparent;
+    animation: fadeIn 0.25s ease both;
+  }
+  .card:active { transform: scale(0.98); }
+  .card.urgent { border-color: #F4C5BB; background: #FFFAF9; }
+  .card.warning { border-color: #F0E4A0; background: #FFFDF0; }
+  .card.archived { opacity: 0.5; }
+  .card-accent { width: 4px; border-radius: 4px; flex-shrink: 0; align-self: stretch; min-height: 60px; }
+  .card.urgent .card-accent { background: var(--red); }
+  .card.warning .card-accent { background: var(--yellow); }
+  .card.safe .card-accent { background: var(--green); }
+  .card.archived .card-accent { background: var(--gray); }
+  .card-body { flex: 1; min-width: 0; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .card-name { font-size: 15px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .card.urgent .card-badge { background: var(--red-light); color: var(--red); }
+  .card.warning .card-badge { background: var(--yellow-light); color: var(--yellow); }
+  .card.safe .card-badge { background: var(--green-light); color: var(--green); }
+  .card.archived .card-badge { background: var(--gray-light); color: var(--gray); }
+  .card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card-category { font-size: 12px; color: var(--text-muted); }
+  .card-value { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .card-expiry { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .card-memo { font-size: 12px; color: var(--text-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Monthly view */
+  .month-block { margin-bottom: 24px; }
+  .month-header { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+  .month-label { font-size: 15px; font-weight: 700; min-width: 44px; }
+  .month-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+  .month-bar { height: 100%; border-radius: 6px; background: var(--green); transition: width 0.5s ease; }
+  .month-bar.busy { background: var(--yellow); }
+  .month-bar.peak { background: var(--red); }
+  .month-count { font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 32px; text-align: right; }
+  .month-cards { display: flex; flex-direction: column; gap: 6px; }
+  .month-mini-card {
+    background: var(--surface); border-radius: 10px; padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; border: 1.5px solid transparent; transition: transform 0.15s;
+  }
+  .month-mini-card:active { transform: scale(0.98); }
+  .month-mini-card.urgent { border-color: #F4C5BB; }
+  .month-mini-card.warning { border-color: #F0E4A0; }
+  .mini-name { font-size: 13px; font-weight: 600; }
+  .mini-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .mini-date { font-size: 11px; color: var(--text-muted); }
+  .mini-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
+  .mini-badge.urgent { background: var(--red-light); color: var(--red); }
+  .mini-badge.warning { background: var(--yellow-light); color: var(--yellow); }
+  .mini-badge.safe { background: var(--green-light); color: var(--green); }
+
+  /* Empty */
+  .empty { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* FAB */
+  .fab {
+    position: fixed; bottom: 24px; right: calc(50% - 215px + 20px);
+    width: 56px; height: 56px; background: var(--text); color: white;
+    border: none; border-radius: 50%; font-size: 28px; cursor: pointer;
+    box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, background 0.2s; z-index: 200;
+  }
+  .fab:hover { background: var(--accent); transform: scale(1.05); }
+  .fab:active { transform: scale(0.95); }
+  @media (max-width: 430px) { .fab { right: 20px; } }
+
+  /* Overlay / Sheet */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 300; backdrop-filter: blur(2px);
+    align-items: flex-end; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: var(--surface); border-radius: 24px 24px 0 0;
+    width: 100%; max-width: 430px; padding: 0 0 32px;
+    max-height: 92vh; overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 4px; margin: 12px auto 0; }
+  .sheet-header {
+    padding: 16px 20px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sheet-title { font-size: 17px; font-weight: 700; }
+  .sheet-close {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--surface2);
+    border: none; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 16px; color: var(--text-muted);
+  }
+  .sheet-body { padding: 20px; }
+
+  /* Form */
+  .form-group { margin-bottom: 16px; }
+  label {
+    display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;
+  }
+  input[type="text"], input[type="date"], input[type="number"], textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-family: 'Noto Sans JP', sans-serif;
+    font-size: 15px; background: var(--bg); color: var(--text);
+    outline: none; transition: border-color 0.2s; -webkit-appearance: none;
+  }
+  input:focus, textarea:focus { border-color: var(--text); background: white; }
+  textarea { resize: none; height: 72px; }
+
+  /* 円 / 枚数 toggle */
+  .value-type-toggle {
+    display: flex; gap: 4px; background: var(--surface2);
+    border-radius: 10px; padding: 3px; margin-bottom: 10px;
+  }
+  .vt-btn {
+    flex: 1; padding: 8px; border: none; border-radius: 7px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: transparent; color: var(--text-muted); transition: all 0.2s;
+  }
+  .vt-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .value-input-row { display: flex; gap: 10px; align-items: center; }
+  .value-input-row input { flex: 1; }
+  .value-unit-label { font-size: 15px; color: var(--text-muted); flex-shrink: 0; min-width: 24px; }
+
+  /* Category grid */
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cat-btn {
+    padding: 10px 6px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); cursor: pointer; text-align: center;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 12px; font-weight: 500;
+    color: var(--text-muted); transition: all 0.15s; line-height: 1.4;
+  }
+  .cat-btn span { display: block; font-size: 20px; margin-bottom: 2px; }
+  .cat-btn.selected { border-color: var(--text); background: var(--text); color: white; }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%; padding: 15px; background: var(--text); color: white;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-danger {
+    width: 100%; padding: 15px; background: transparent; color: var(--red);
+    border: 1.5px solid var(--red); border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 10px; transition: all 0.2s;
+  }
+  .btn-danger:hover { background: var(--red); color: white; }
+  .btn-outline {
+    width: 100%; padding: 15px; background: transparent; color: var(--text-muted);
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: pointer; margin-top: 10px;
+  }
+
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes slideDown { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="header">
+    <div class="view-switcher">
+      <button class="vs-btn active" onclick="setView('list')">🎫 一覧</button>
+      <button class="vs-btn" onclick="setView('monthly')">📅 月別</button>
+    </div>
+    <div id="alertBanner" class="alert-banner hidden">
+      <span class="alert-icon">🔔</span>
+      <span class="alert-text" id="alertText"></span>
+    </div>
+    <div class="filter-tabs" id="filterTabs">
+      <button class="tab active" onclick="setFilter('all')">すべて</button>
+      <button class="tab" onclick="setFilter('urgent')">⚡ 期限間近</button>
+      <button class="tab" onclick="setFilter('🍽️')">🍽️ グルメ</button>
+      <button class="tab" onclick="setFilter('🛍️')">🛍️ ショッピング</button>
+      <button class="tab" onclick="setFilter('🚄')">🚄 旅行・交通</button>
+      <button class="tab" onclick="setFilter('🎁')">🎁 ギフト</button>
+      <button class="tab" onclick="setFilter('🎟️')">🎟️ その他</button>
+      <button class="tab" onclick="setFilter('archived')">📦 使用済み</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<button class="fab" onclick="openAddSheet()">+</button>
+
+<!-- Add/Edit Sheet -->
+<div class="overlay" id="addOverlay" onclick="closeOnOverlay(event,'addOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="sheetTitle">券を追加</span>
+      <button class="sheet-close" onclick="closeSheet('addOverlay')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label>券の名前</label>
+        <input type="text" id="fName" placeholder="例：〇〇デパート商品券">
+      </div>
+      <div class="form-group">
+        <label>カテゴリ</label>
+        <div class="cat-grid">
+          <button class="cat-btn" onclick="selectCat(this,'🍽️')"><span>🍽️</span>グルメ</button>
+          <button class="cat-btn" onclick="selectCat(this,'🛍️')"><span>🛍️</span>ショッピング</button>
+          <button class="cat-btn" onclick="selectCat(this,'🚄')"><span>🚄</span>旅行・交通</button>
+          <button class="cat-btn" onclick="selectCat(this,'🎁')"><span>🎁</span>ギフト</button>
+          <button class="cat-btn" onclick="selectCat(this,'🎟️')"><span>🎟️</span>その他</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>有効期限</label>
+        <input type="date" id="fExpiry">
+      </div>
+      <div class="form-group">
+        <label>金額 / 枚数</label>
+        <div class="value-type-toggle">
+          <button class="vt-btn active" id="vtYen" onclick="setValueType('yen')">💴 円</button>
+          <button class="vt-btn" id="vtCount" onclick="setValueType('count')">🎟️ 枚数</button>
+        </div>
+        <div class="value-input-row">
+          <input type="number" id="fValue" placeholder="0" min="0">
+          <span class="value-unit-label" id="valueUnitLabel">円</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>メモ</label>
+        <textarea id="fMemo" placeholder="使える店、条件など"></textarea>
+      </div>
+      <input type="hidden" id="fCat" value="">
+      <input type="hidden" id="fValueType" value="yen">
+      <button class="btn-primary" onclick="saveCard()">保存する</button>
+      <button class="btn-outline" id="archiveBtn" onclick="archiveCurrent()" style="display:none">使用済みにする</button>
+      <button class="btn-danger" id="deleteBtn" onclick="deleteCurrent()" style="display:none">削除する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = { '🍽️':'グルメ', '🛍️':'ショッピング', '🚄':'旅行・交通', '🎁':'ギフト', '🎟️':'その他' };
+
+let cards = [];
+try { cards = JSON.parse(localStorage.getItem('giftpocket_v2') || '[]'); } catch(e) { cards = []; }
+
+let currentFilter = 'all';
+let currentView = 'list';
+let currentEditId = null;
+
+function save() { localStorage.setItem('giftpocket_v2', JSON.stringify(cards)); }
+
+function daysLeft(expiry) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(expiry); exp.setHours(0,0,0,0);
+  return Math.round((exp - today) / 86400000);
+}
+
+function getStatus(card) {
+  if (card.archived) return 'archived';
+  const d = daysLeft(card.expiry);
+  if (d < 0) return 'archived';
+  if (d <= 7) return 'urgent';
+  if (d <= 30) return 'warning';
+  return 'safe';
+}
+
+function getDaysLabel(d) {
+  if (d < 0) return '期限切れ';
+  if (d === 0) return '今日まで！';
+  if (d === 1) return '明日まで！';
+  return `残り${d}日`;
+}
+
+function formatDate(s) {
+  const d = new Date(s);
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+}
+function formatShortDate(s) {
+  const d = new Date(s);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+function formatAmount(n) { return Number(n).toLocaleString(); }
+function getValueLabel(card) {
+  if (!card.value) return '';
+  return card.valueType === 'count' ? `${card.value}枚` : `¥${formatAmount(card.value)}`;
+}
+
+// View switcher
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.vs-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&v==='list')||(i===1&&v==='monthly')));
+  document.getElementById('filterTabs').style.display = v === 'list' ? 'flex' : 'none';
+  render();
+}
+
+// Filter
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const filters = ['all','urgent','🍽️','🛍️','🚄','🎁','🎟️','archived'];
+    t.classList.toggle('active', filters[i] === f);
+  });
+  render();
+}
+
+// Value type
+function setValueType(type) {
+  document.getElementById('fValueType').value = type;
+  document.getElementById('vtYen').classList.toggle('active', type === 'yen');
+  document.getElementById('vtCount').classList.toggle('active', type === 'count');
+  document.getElementById('valueUnitLabel').textContent = type === 'yen' ? '円' : '枚';
+  document.getElementById('fValue').placeholder = type === 'yen' ? '0' : '1';
+}
+
+// Render
+function render() {
+  // Alert
+  const urgentCount = cards.filter(c => !c.archived && daysLeft(c.expiry) >= 0 && daysLeft(c.expiry) <= 7).length;
+  const banner = document.getElementById('alertBanner');
+  if (urgentCount > 0) {
+    banner.classList.remove('hidden');
+    document.getElementById('alertText').textContent = `期限切れ間近の券が${urgentCount}枚あります`;
+  } else { banner.classList.add('hidden'); }
+
+  if (currentView === 'monthly') renderMonthly();
+  else renderList();
+}
+
+function renderList() {
+  const content = document.getElementById('content');
+  let filtered = cards.filter(c => {
+    if (currentFilter === 'all') return !c.archived && daysLeft(c.expiry) >= 0;
+    if (currentFilter === 'archived') return c.archived || daysLeft(c.expiry) < 0;
+    if (currentFilter === 'urgent') return !c.archived && daysLeft(c.expiry) >= 0 && daysLeft(c.expiry) <= 7;
+    return !c.archived && c.cat === currentFilter && daysLeft(c.expiry) >= 0;
+  });
+  filtered.sort((a,b) => new Date(a.expiry) - new Date(b.expiry));
+
+  if (filtered.length === 0) {
+    content.innerHTML = `<div class="empty"><div class="empty-icon">${currentFilter==='archived'?'📦':'🎫'}</div><p>${currentFilter==='archived'?'使用済みの券はありません':'券がありません<br>＋ボタンから追加しましょう'}</p></div>`;
+    return;
+  }
+  let html = '';
+  filtered.forEach((c, i) => {
+    const status = getStatus(c);
+    const d = daysLeft(c.expiry);
+    html += `<div class="card ${status}" style="animation-delay:${i*0.04}s" onclick="openEditSheet('${c.id}')">
+      <div class="card-accent"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-name">${c.name}</div>
+          <div class="card-badge">${getDaysLabel(d)}</div>
+        </div>
+        <div class="card-meta">
+          <span class="card-category">${c.cat} ${CATS[c.cat]||''}</span>
+          ${getValueLabel(c) ? `<span class="card-value">${getValueLabel(c)}</span>` : ''}
+        </div>
+        <div class="card-expiry">有効期限：${formatDate(c.expiry)}</div>
+        ${c.memo ? `<div class="card-memo">📝 ${c.memo}</div>` : ''}
+      </div>
+    </div>`;
+  });
+  content.innerHTML = html;
+}
+
+function renderMonthly() {
+  const content = document.getElementById('content');
+  const active = cards.filter(c => !c.archived && daysLeft(c.expiry) >= 0);
+  if (active.length === 0) {
+    content.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><p>券がありません<br>＋ボタンから追加しましょう</p></div>`;
+    return;
+  }
+  // グループ化
+  const byMonth = {};
+  active.forEach(c => {
+    const d = new Date(c.expiry);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!byMonth[key]) byMonth[key] = [];
+    byMonth[key].push(c);
+  });
+  const keys = Object.keys(byMonth).sort();
+  const maxCount = Math.max(...keys.map(k => byMonth[k].length));
+  const now = new Date();
+
+  let html = '';
+  keys.forEach(key => {
+    const [year, month] = key.split('-');
+    const items = byMonth[key].sort((a,b) => new Date(a.expiry)-new Date(b.expiry));
+    const count = items.length;
+    const pct = Math.round((count / maxCount) * 100);
+    const barClass = count >= 4 ? 'peak' : count >= 2 ? 'busy' : '';
+    const isCurrentMonth = now.getFullYear() == +year && now.getMonth()+1 == +month;
+    const monthTag = isCurrentMonth ? ' <span style="font-size:11px;color:var(--red);font-weight:700;vertical-align:middle;">今月</span>' : '';
+
+    html += `<div class="month-block">
+      <div class="month-header">
+        <div class="month-label">${+month}月${monthTag}</div>
+        <div class="month-bar-wrap"><div class="month-bar ${barClass}" style="width:${pct}%"></div></div>
+        <div class="month-count">${count}枚</div>
+      </div>
+      <div class="month-cards">
+        ${items.map(c => {
+          const status = getStatus(c);
+          const d = daysLeft(c.expiry);
+          return `<div class="month-mini-card ${status}" onclick="openEditSheet('${c.id}')">
+            <div class="mini-name">${c.cat} ${c.name}</div>
+            <div class="mini-right">
+              <span class="mini-date">${formatShortDate(c.expiry)}</span>
+              <span class="mini-badge ${status}">${getDaysLabel(d)}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+  content.innerHTML = html;
+}
+
+// Sheet
+function openAddSheet() {
+  document.getElementById('sheetTitle').textContent = '券を追加';
+  document.getElementById('fName').value = '';
+  document.getElementById('fExpiry').value = '';
+  document.getElementById('fValue').value = '';
+  document.getElementById('fMemo').value = '';
+  document.getElementById('fCat').value = '';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('deleteBtn').style.display = 'none';
+  document.getElementById('archiveBtn').style.display = 'none';
+  setValueType('yen');
+  currentEditId = null;
+  openSheet('addOverlay');
+}
+
+function openEditSheet(id) {
+  const c = cards.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('sheetTitle').textContent = '券を編集';
+  document.getElementById('fName').value = c.name;
+  document.getElementById('fExpiry').value = c.expiry;
+  document.getElementById('fValue').value = c.value || '';
+  document.getElementById('fMemo').value = c.memo || '';
+  document.getElementById('fCat').value = c.cat;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('selected', b.getAttribute('onclick').includes(`'${c.cat}'`));
+  });
+  setValueType(c.valueType || 'yen');
+  document.getElementById('deleteBtn').style.display = 'block';
+  document.getElementById('archiveBtn').style.display = c.archived ? 'none' : 'block';
+  currentEditId = id;
+  openSheet('addOverlay');
+}
+
+function selectCat(btn, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('fCat').value = cat;
+}
+
+function saveCard() {
+  const name = document.getElementById('fName').value.trim();
+  const expiry = document.getElementById('fExpiry').value;
+  const value = document.getElementById('fValue').value;
+  const memo = document.getElementById('fMemo').value.trim();
+  const cat = document.getElementById('fCat').value;
+  const valueType = document.getElementById('fValueType').value;
+  if (!name || !expiry) { alert('名前と有効期限は必須です'); return; }
+  if (!cat) { alert('カテゴリを選択してください'); return; }
+
+  if (currentEditId) {
+    const idx = cards.findIndex(c => c.id === currentEditId);
+    if (idx !== -1) cards[idx] = { ...cards[idx], name, expiry, value: Number(value)||0, valueType, memo, cat };
+  } else {
+    cards.push({ id: Date.now().toString(), name, expiry, value: Number(value)||0, valueType, memo, cat, archived: false });
+  }
+  save(); closeSheet('addOverlay'); render();
+}
+
+function archiveCurrent() {
+  const c = cards.find(x => x.id === currentEditId);
+  if (c) { c.archived = true; save(); closeSheet('addOverlay'); render(); }
+}
+
+function deleteCurrent() {
+  if (confirm('この券を削除しますか？')) {
+    cards = cards.filter(c => c.id !== currentEditId);
+    save(); closeSheet('addOverlay'); render();
+  }
+}
+
+function openSheet(id) { document.getElementById(id).classList.add('show'); }
+function closeSheet(id) { document.getElementById(id).classList.remove('show'); }
+function closeOnOverlay(e, id) { if (e.target === e.currentTarget) closeSheet(id); }
+
+// Sample data
+if (cards.length === 0) {
+  const today = new Date();
+  const addDays = d => { const dt = new Date(today); dt.setDate(dt.getDate()+d); return dt.toISOString().split('T')[0]; };
+  cards = [
+    { id:'1', name:'〇〇デパート商品券',   cat:'🛍️', expiry:addDays(5),   value:5000, valueType:'yen',   memo:'全館で使用可', archived:false },
+    { id:'2', name:'スターバックス優待券', cat:'🍽️', expiry:addDays(20),  value:3,    valueType:'count', memo:'1会計につき1枚', archived:false },
+    { id:'3', name:'JR東日本株主優待券',   cat:'🚄', expiry:addDays(45),  value:2,    valueType:'count', memo:'運賃40%割引', archived:false },
+    { id:'4', name:'図書カードNEXT',       cat:'🎁', expiry:addDays(3),   value:3000, valueType:'yen',   memo:'全国の書店で使える', archived:false },
+    { id:'5', name:'Amazonギフト券',       cat:'🎟️', expiry:addDays(180), value:2000, valueType:'yen',   memo:'', archived:false },
+    { id:'6', name:'映画割引券',           cat:'🎟️', expiry:addDays(25),  value:4,    valueType:'count', memo:'TOHOシネマズ', archived:false },
+  ];
+  save();
+}
+render();
+</script>
+</body>
+</html>
